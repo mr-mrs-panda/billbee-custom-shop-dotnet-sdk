@@ -308,25 +308,12 @@ Create separate service classes and controllers:
 - `ElectronicsService` with `/electronics-api` route
 - Each with their own API keys and configurations
 
-### Development Mode
-
-```csharp
-protected override string? GetApiKey()
-{
-    #if DEBUG
-        return null; // Disable auth in development
-    #else
-        return _config["Billbee:ApiKey"];
-    #endif
-}
-```
-
 ## Troubleshooting
 
 | Error | Solution |
 |-------|----------|
 | **"Action parameter is required"** | Ensure Billbee sends `?Action=GetOrders` in URL |
-| **401 Unauthorized** | Verify API key matches Billbee configuration |
+| **401 Unauthorized** | Verify API key matches Billbee configuration; every request is rejected when neither an API key nor Basic Auth credentials are configured |
 | **404 Not Found** | Check controller route matches Billbee webhook URL |
 | **Orders not syncing** | Verify `OrderDate` and date filtering logic |
 | **Stock updates failing** | Implement `SetStockAsync` and check ProductId mapping |

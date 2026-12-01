@@ -80,13 +80,13 @@ public abstract class BillbeeCustomShopService : IBillbeeCustomShopService
     protected abstract Task<List<ShippingProfile>> GetShippingProfilesAsync();
 
     /// <summary>
-    /// Retrieves the configured API key for validating incoming requests; return null or empty to disable authentication.
+    /// Retrieves the configured API key for validating incoming requests; return null or empty to skip API key validation. Requests are rejected when neither an API key nor Basic Authentication credentials are configured.
     /// </summary>
     protected abstract string? GetApiKey();
 
     /// <summary>
     /// Returns the credentials for Basic Authentication (username, password).
-    /// Returns (null, null) to disable Basic Authentication.
+    /// Returns (null, null) to skip Basic Authentication; an API key must be configured then.
     /// </summary>
     /// <returns>A tuple with username and password.</returns>
     protected virtual (string? Username, string? Password) GetBasicAuthCredentials() => (null, null);
@@ -103,7 +103,7 @@ public abstract class BillbeeCustomShopService : IBillbeeCustomShopService
             if (string.IsNullOrEmpty(request.Action))
                 return ServiceResult.BadRequest(request, "Action parameter is required");
 
-            if (!ValidateApiKey(request.Key) || !ValidateBasicAuth(request.AuthorizationHeader))
+            if (!HasCredentialsConfigured() || !ValidateApiKey(request.Key) || !ValidateBasicAuth(request.AuthorizationHeader))
                 return ServiceResult.Unauthorized(request);
 
             return request.Action.ToLower() switch
@@ -295,6 +295,12 @@ public abstract class BillbeeCustomShopService : IBillbeeCustomShopService
         {
             return ServiceResult.InternalServerError(request, ex);
         }
+    }
+
+    private bool HasCredentialsConfigured()
+    {
+        var (username, password) = GetBasicAuthCredentials();
+        return !string.IsNullOrEmpty(GetApiKey()) || (!string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password));
     }
 
     private bool ValidateApiKey(string? receivedKey)
