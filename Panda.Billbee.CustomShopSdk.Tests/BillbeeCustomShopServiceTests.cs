@@ -12,7 +12,7 @@ public class BillbeeCustomShopServiceTests
     private class TestBillbeeCustomShopService : BillbeeCustomShopService
     {
         public string? ApiKey { get; set; }
-        public (string? Username, string? Password) BasicAuthCredentials { get; set; } = (null, null);
+        public (string? Username, string? Password) BasicAuthCredentials { get; set; } = ("user", "pass");
         public OrderResponse? OrdersResponse { get; set; }
         public Order? Order { get; set; }
         public Product? Product { get; set; }
@@ -72,6 +72,8 @@ public class BillbeeCustomShopServiceTests
         }
     }
 
+    private const string ValidAuthorizationHeader = "Basic dXNlcjpwYXNz";
+
     private readonly TestBillbeeCustomShopService _service;
 
     public BillbeeCustomShopServiceTests()
@@ -126,6 +128,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetOrders,
+            AuthorizationHeader = ValidAuthorizationHeader,
             Key = "invalid-key"
         };
 
@@ -164,7 +167,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = "invalid-action"
+            Action = "invalid-action",
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -191,6 +195,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetOrders,
+            AuthorizationHeader = ValidAuthorizationHeader,
             QueryParameters = { { BillbeeQueryParameters.StartDate, "2023-01-01" } }
         };
 
@@ -212,7 +217,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = BillbeeActions.GetOrders
+            Action = BillbeeActions.GetOrders,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -234,6 +240,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetOrder,
+            AuthorizationHeader = ValidAuthorizationHeader,
             QueryParameters = { { BillbeeQueryParameters.OrderId, "123" } }
         };
 
@@ -252,7 +259,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = BillbeeActions.GetOrder
+            Action = BillbeeActions.GetOrder,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -275,6 +283,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetProduct,
+            AuthorizationHeader = ValidAuthorizationHeader,
             QueryParameters = { { BillbeeQueryParameters.ProductId, "123" } }
         };
 
@@ -300,7 +309,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = BillbeeActions.GetProducts
+            Action = BillbeeActions.GetProducts,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -324,7 +334,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = BillbeeActions.GetShippingProfiles
+            Action = BillbeeActions.GetShippingProfiles,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -345,6 +356,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Post,
             Action = BillbeeActions.AckOrder,
+            AuthorizationHeader = ValidAuthorizationHeader,
             FormParameters = { { BillbeeQueryParameters.OrderId, "123" } }
         };
 
@@ -363,7 +375,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Post,
-            Action = BillbeeActions.AckOrder
+            Action = BillbeeActions.AckOrder,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -385,6 +398,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Post,
             Action = BillbeeActions.SetOrderState,
+            AuthorizationHeader = ValidAuthorizationHeader,
             FormParameters = 
             {
                 { BillbeeQueryParameters.OrderId, "123" },
@@ -412,6 +426,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Post,
             Action = BillbeeActions.SetStock,
+            AuthorizationHeader = ValidAuthorizationHeader,
             FormParameters = 
             {
                 { BillbeeQueryParameters.ProductId, "123" },
@@ -437,7 +452,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = BillbeeActions.GetOrders
+            Action = BillbeeActions.GetOrders,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -459,6 +475,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetOrder,
+            AuthorizationHeader = ValidAuthorizationHeader,
             QueryParameters = { { BillbeeQueryParameters.OrderId, "123" } }
         };
 
@@ -481,6 +498,7 @@ public class BillbeeCustomShopServiceTests
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetProduct,
+            AuthorizationHeader = ValidAuthorizationHeader,
             QueryParameters = { { BillbeeQueryParameters.ProductId, "123" } }
         };
 
@@ -508,7 +526,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = method,
-            Action = action
+            Action = action,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -524,40 +543,35 @@ public class BillbeeCustomShopServiceTests
     }
 
     [Fact]
-    public async Task HandleRequestAsync_WithNoApiKeyConfigured_AllowsAllRequests()
+    public async Task HandleRequestAsync_WithNoCredentialsConfigured_ReturnsUnauthorized()
     {
         // Arrange
-        _service.ApiKey = null; // No API key configured
-        var expectedOrders = new OrderResponse();
-        _service.OrdersResponse = expectedOrders;
-
+        _service.ApiKey = null;
+        _service.BasicAuthCredentials = (null, null);
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = BillbeeActions.GetOrders,
-            Key = null // No key provided
+            Action = BillbeeActions.GetOrders
         };
 
         // Act
         var result = await _service.HandleRequestAsync(request);
 
         // Assert
-        Assert.True(result.IsSuccess);
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ServiceErrorType.Unauthorized, result.ErrorType);
     }
 
     [Fact]
-    public async Task HandleRequestAsync_WithNoBasicAuthConfigured_AllowsAllRequests()
+    public async Task HandleRequestAsync_WithOnlyBasicAuthConfigured_AllowsRequestWithoutKey()
     {
         // Arrange
-        _service.BasicAuthCredentials = (null, null); // No basic auth configured
-        var expectedOrders = new OrderResponse();
-        _service.OrdersResponse = expectedOrders;
-
+        _service.ApiKey = null;
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
             Action = BillbeeActions.GetOrders,
-            AuthorizationHeader = null // No auth header provided
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         // Act
@@ -575,7 +589,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = maliciousAction
+            Action = maliciousAction,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         var serviceResult = ServiceResult.BadRequest(request, "Test error");
@@ -598,7 +613,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Post,
-            Action = invalidAction
+            Action = invalidAction,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         var serviceResult = ServiceResult.Forbidden(request, "Access denied");
@@ -620,7 +636,8 @@ public class BillbeeCustomShopServiceTests
         var request = new BillbeeRequest
         {
             Method = BillbeeMethods.Get,
-            Action = validAction
+            Action = validAction,
+            AuthorizationHeader = ValidAuthorizationHeader
         };
 
         var serviceResult = ServiceResult.NotFound(request, "Order not found");
